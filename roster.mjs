@@ -1,6 +1,6 @@
-import {RIVALS} from './zodiac.mjs?v=9247a4792256';
-import {mountRivalMotion} from './rival-motion.mjs?v=9247a4792256';
-import {resolveMotion} from './motion-profiles.mjs?v=9247a4792256';
+import {RIVALS} from './zodiac.mjs?v=eadaadb714cf';
+import {mountRivalMotion} from './rival-motion.mjs?v=eadaadb714cf';
+import {resolveMotion} from './motion-profiles.mjs?v=eadaadb714cf';
 
 const zh='〇一二三四五六七八九十';
 const num=n=>n<11?zh[n]:'十'+zh[n-10];

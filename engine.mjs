@@ -1,4 +1,4 @@
-import {counts, ORPHANS, terminal, waits, shanten, scoreHand, nextDora} from './mahjong.mjs?v=9247a4792256';
+import {counts, ORPHANS, terminal, waits, shanten, scoreHand, nextDora} from './mahjong.mjs?v=eadaadb714cf';
 export {waits,shanten,scoreHand,nextDora};
 const seq=(n)=>Array.from({length:n},(_,i)=>i);
 const sort=a=>a.sort((x,y)=>x-y);
@@ -27,27 +27,20 @@ function opening(R,tier){
     [p[0],p[0],p[0],p[1],p[1],p[1],p[2],p[2]]
   ][k],rareThemes[k]];
 }
-function create(opts={},demo=null){
+export function makeRound(opts={}){
   const seed=String(opts.seed??(Date.now()+'-'+Math.random())),R=rng(seed);
   const pool=shuffle(seq(136).map(i=>i%34),R);
   const roll=R(), tier=roll<.65?'normal':roll<.95?'theme':'rare';
-  const [preset,name]=opening(R,tier), dealer=demo?1:(opts.dealer===1?1:0),players=[player(),player()];
-  let riggedNext=null;
-  if(demo){for(const t of demo.hand)players[0].hand.push(rip(pool,t));riggedNext=rip(pool,demo.win);
-    const past=[[3,12,21,14,6],[4,11,22,15,7]];
-    for(let i=0;i<2;i++)for(const t of past[i]){players[i].discards.push(rip(pool,t));players[i].history.push(t)}
-    players[1].hand.push(rip(pool,10));
-  }else for(const t of preset)players[0].hand.push(rip(pool,t));
+  const [preset,name]=opening(R,tier), dealer=opts.dealer===1?1:0,players=[player(),player()];
+  for(const t of preset)players[0].hand.push(rip(pool,t));
   for(const p of players){while(p.hand.length<13)p.hand.push(pool.pop());sort(p.hand)}
   const dead=pool.splice(-14),bonusTiles=pool.splice(-10),wall=pool.splice(-36);
-  if(demo){pool.push(wall[wall.length-2]);wall[wall.length-2]=riggedNext}
   const s={seed,mode:'cpu',actor:dealer,dealer,difficulty:Math.max(1,Math.min(12,Math.trunc(Number(opts.difficulty))||1)),roundNo:opts.roundNo??1,roundWind:opts.roundWind??27,
     honba:opts.honba??0,sticks:opts.sticks??0,scores:(opts.scores??[25000,25000]).slice(),startScores:(opts.scores??[25000,25000]).slice(),
     players,wall,dead,unused:pool,bonusTiles,indicators:[dead[4]],kans:0,phase:'discard',bonus:null,
-    lastDiscard:null,lastDrawWasWallEnd:false,rinshan:false,pendingKan:null,result:null,openingTier:demo?'demo':tier,openingTheme:demo?demo.title:name,lastEvent:'配牌',turn:0};
+    lastDiscard:null,lastDrawWasWallEnd:false,rinshan:false,pendingKan:null,result:null,openingTier:tier,openingTheme:name,lastEvent:'配牌',turn:0};
   draw(s,dealer);return s;
 }
-export function makeRound(opts={}){return create(opts)}
 function draw(s,seat,replacement=false){
   const p=s.players[seat];
   if(!replacement&&!s.wall.length){exhaust(s);return}
@@ -271,15 +264,4 @@ export function cpuStep(s){const a=recommend(s);if(a)action(s,a);return s}
 export function simulateRound(seed,options={}){
   const s=makeRound({...options,seed});for(let i=0;i<240&&s.phase!=='end';i++)cpuStep(s);
   if(s.phase!=='end')throw Error('round did not terminate: '+seed);return s;
-}
-const scenarios=[
-  {title:'大三元',hand:[31,31,31,32,32,32,33,33,18,19,20,0,0],win:33},
-  {title:'大四喜',hand:[27,27,27,28,28,28,29,29,29,30,30,13,13],win:30},
-  {title:'国士无双',hand:[0,0,8,9,17,18,26,27,28,29,30,31,32],win:33}
-];
-export function makeDemoRound(index=0){
-  const demo=scenarios[((index%3)+3)%3];const state=create({seed:'attract-'+index},demo);
-  // CPU discards, then the player draws the winning tile. No possible call on 2p.
-  const script=[{type:'discard',tile:10},{type:'tsumo'}];
-  return {state,script,title:demo.title};
 }

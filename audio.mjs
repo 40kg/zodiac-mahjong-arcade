@@ -40,7 +40,6 @@ function notes(seq,t,unit=.1,amp=.24){seq.forEach((n,i)=>{if(n)tone(t+i*unit,mid
 export function sfx(name){
  if(!ctx||ctx.state!=='running'||opts.muted)return;const t=ctx.currentTime+.004;
  switch(name){
- case 'coin':tone(t,987.8,.12,.43,'sine',0,2.5);tone(t+.07,1568,.40,.37,'sine',0,2.3);break;
  case 'start':notes([62,69,74,78],t,.075);break;
  case 'draw':snap(t,.038,1900,.47);tone(t,270,.045,.16,'triangle',175);break;
  case 'discard':snap(t,.060,1750,.81,1.3);tone(t,470,.044,.22,'triangle',210);snap(t+.028,.033,2600,.31);break;
@@ -49,7 +48,6 @@ export function sfx(name){
  case 'call':notes([67,74],t,.074);break;
  case 'opportunity':tone(t,midi(79),.11,.30,'sine',0,1.8);tone(t+.115,midi(86),.27,.29,'sine',0,1.8);break;
  case 'win-ready':notes([74,81,86],t,.085,.36);break;
- case 'yakuman':notes([57,62,69,74,73,74,78,81,86],t,.096,.32);tone(t+.70,midi(50),.7,.23,'triangle');break;
  case 'stage':notes([69,74,78,81,85,86],t,.09);break;
  case 'miss':tone(t,320,.13,.18,'sine',210);break;
  default:tone(t,680,.060,.13,'sine',900);
@@ -67,7 +65,7 @@ export function resultMusic({winner,yakuman}){
  const chord=(when,keys,len,vol)=>keys.forEach(n=>voice(when,n,len,vol,'triangle'));
  const drum=(when,base,vol)=>tone(at(when),base,.22,vol,'sine',45,0,b);
  if(win){
-  // D-major cabinet fanfare: a drum pickup, answering brass, and a ringing tonic.
+  // D-major victory fanfare: a drum pickup, answering brass, and a ringing tonic.
   const fanfare=[[0,69,.48],[.5,74,.72],[1.25,74,.23],[1.5,78,.48],[2,81,1.15],
     [3.25,79,.23],[3.5,78,.48],[4,76,.6],[4.75,78,.23],[5,81,.48],[5.5,85,.48],[6,86,2.1]];
   for(const [i,n,d] of fanfare){voice(i,n,d,.32,'sine',1.45);voice(i,n-12,d*.92,.15,'triangle')}
@@ -92,16 +90,16 @@ const suspense=[69,0,74,0,76,0,73,0,69,0,78,0,76,74,73,0];
 function playBeat(i,t,beat){
  let a=scene==='chance'?suspense:theme;let n=a[i%a.length];
  const b=backing??=bus();
- if(n)tone(t,midi(n+(scene==='attract'?0:scene==='chance'?-5:-12)),beat*(i%4===0?2.0:1.42),scene==='attract'?.12:.089,'sine',0,scene==='chance'?1.65:.9,b);
+ if(n)tone(t,midi(n+(scene==='chance'?-5:-12)),beat*(i%4===0?2.0:1.42),.089,'sine',0,scene==='chance'?1.65:.9,b);
  const prog=scene==='chance'?[45,48,45,44]:[50,47,43,45],bass=prog[Math.floor(i/8)%4];
  if(i%4===0)tone(t,midi(bass),beat*2,.118,'triangle',0,0,b);
  if(i%4===2)tone(t,midi(bass+7),beat*1.05,.065,'sine',0,.65,b);
  if(i%8===0)tone(t,120,.105,.13,'sine',47,0,b);if(i%4===2)snap(t,.044,2300,.09,1,b);if(i%2===1)snap(t,.022,6500,.075,.8,b);
 }
-function schedule(){if(!ctx||ctx.state!=='running'||scene==='off'||opts.muted||document.hidden)return;const beat=60/({attract:118,play:96,chance:128}[scene]||100)/2;
+function schedule(){if(!ctx||ctx.state!=='running'||scene==='off'||opts.muted||document.hidden)return;const beat=60/(scene==='chance'?128:96)/2;
  if(next<ctx.currentTime-.1)next=ctx.currentTime+.02;while(next<ctx.currentTime+.16){playBeat(step++,next,beat);next+=beat}}
 export function bgm(name='off'){
- if(!['attract','play','chance','off'].includes(name))name='off';if(scene===name)return;
+ if(!['play','chance','off'].includes(name))name='off';if(scene===name)return;
  fade(backing);backing=null;if(name!=='off'){fade(ending);ending=null}
  scene=name;step=0;if(ctx)next=ctx.currentTime+.03;
 }

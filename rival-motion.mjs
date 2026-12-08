@@ -1,6 +1,6 @@
-import {portraitPath} from './zodiac.mjs?v=9247a4792256';
-import {applyMotionProfile,resolveMotion} from './motion-profiles.mjs?v=9247a4792256';
-import {createPortraitRig} from './portrait-rig.mjs?v=9247a4792256';
+import {portraitPath} from './zodiac.mjs?v=eadaadb714cf';
+import {applyMotionProfile,resolveMotion} from './motion-profiles.mjs?v=eadaadb714cf';
+import {createPortraitRig} from './portrait-rig.mjs?v=eadaadb714cf';
 
 // The cabinet and the roster each own a stage. A render may run many times
 // during a single move; only a new cue should replay a gesture.
