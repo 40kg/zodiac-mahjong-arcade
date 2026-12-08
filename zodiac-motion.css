@@ -1,0 +1,52 @@
+/* Paint stays inside the portrait window. Canvas and SVG use the same uniform
+   fit and origin so fingers, tiles and the optional guide stay registered. */
+.zm-stage{position:absolute;inset:0;z-index:1;overflow:hidden;isolation:isolate;pointer-events:none;user-select:none;
+ --zm-x:6px;--zm-color:#edc38c;--zm-dur:700ms;
+ --zm-ink:color-mix(in srgb,var(--zm-color) 78%,transparent);
+ --zm-faint:color-mix(in srgb,var(--zm-color) 30%,transparent)}
+.zm-stage .zm-puppet{position:absolute;inset:0;object-position:center bottom}
+.zm-stage .zm-center{object-position:center}
+.zm-surface,.zm-overlay,.zm-stage .zm-poster{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;object-position:inherit;display:block;pointer-events:none}
+.zm-stage .zm-poster{z-index:0}.zm-surface{z-index:1;visibility:hidden}
+.zm-painted .zm-surface{visibility:visible}.zm-painted .zm-poster{visibility:hidden}
+.zm-overlay{z-index:2;overflow:hidden}
+.zm-joints{stroke-linecap:round;stroke-linejoin:round}
+.zm-joints line{stroke:#86f4e4;stroke-width:3;filter:drop-shadow(0 1px 1px #102626)}
+.zm-joints circle{fill:#ffe7a7;stroke:#3d2426;stroke-width:2}
+.zm-grip-guide{stroke:#f3c675;stroke-width:3;stroke-dasharray:5 4;fill:none}
+@media(max-width:650px){.rival-side .zm-puppet{width:130%;height:96%;left:-15%;right:auto;top:auto;bottom:2%}}
+/* Quiet flat ink accents behind the portrait. They never cover the face,
+   fling across the playfield, or change the layout of the cabinet. */
+.zm-stage::before,.zm-stage::after {
+  content:"";position:absolute;pointer-events:none;opacity:0;z-index:-1;
+}
+.zm-stage::before {
+  inset:12% 8% 8%;border:1px solid transparent;border-block-start-color:var(--zm-ink);
+  border-inline-end-color:var(--zm-faint);border-radius:50%;
+  transform-origin:50% 72%;
+}
+.zm-stage::after {
+  left:4%;bottom:24%;width:88%;height:17%;
+  background:linear-gradient(155deg,transparent 17%,var(--zm-faint) 43%,var(--zm-ink) 68%,transparent 94%);
+  clip-path:polygon(0 90%,62% 23%,100% 0,71% 25%,13% 91%,64% 42%,72% 38%,17% 99%);
+  transform-origin:55% 80%;
+}
+.zm-stage:is([data-motion="enter"],[data-motion="win"],[data-motion="riichi"])::before,
+.zm-stage[data-motion="call"][data-call-kind="kan"]::before {animation:zm-arc var(--zm-dur) ease-out both}
+.zm-stage:is([data-motion="call"],[data-motion="riichi"],[data-motion="win"])::after {animation:zm-brush var(--zm-dur) cubic-bezier(.22,.72,.37,1) both}
+.zm-stage[data-motion="win"]::before {border-inline-start-color:var(--zm-faint);border-width:1px 2px}
+.zm-stage[data-motion="lose"]::after {height:9%;bottom:12%;animation:zm-settle-ink var(--zm-dur) ease-out both}
+@keyframes zm-arc {
+  0%,13%{opacity:0;transform:scale(.87,.93) rotate(-17deg)}
+  39%{opacity:.68;transform:scale(.964,.99) rotate(-6deg)}
+  71%{opacity:.28} 100%{opacity:0;transform:scale(1.027,1.016) rotate(5deg)}
+}
+@keyframes zm-brush {
+  0%,19%{opacity:0;transform:translateX(calc(var(--zm-x)*-.84)) scaleX(.54)}
+  36%{opacity:.69;transform:translateX(0) scaleX(.94)}
+  66%{opacity:.12} 100%{opacity:0;transform:translateX(calc(var(--zm-x)*.45)) scaleX(1.05)}
+}
+@keyframes zm-settle-ink {0%,25%,100%{opacity:0} 49%{opacity:.27;transform:scaleX(.86)} 84%{opacity:0;transform:scaleX(1.02)}}
+
+.zm-stage[data-paused="true"]::before,.zm-stage[data-paused="true"]::after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.zm-stage::before,.zm-stage::after{display:none}}

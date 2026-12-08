@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#121015">
+  <title>十二生肖雀王 · 街机麻将</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%23a52b30'/%3E%3Ctext x='24' y='36' font-size='35' text-anchor='middle' fill='%23ffe4ad'%3E雀%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./roster.css"><link rel="stylesheet" href="./cabinet.css"><link rel="stylesheet" href="./zodiac-motion.css">
+</head>
+<body>
+ <main class="arcade">
+  <header class="mast">
+   <div class="brand">
+    <svg class="crest" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 1 60 17v30L32 63 4 47V17Z" fill="#982f33" stroke="#dc8c65" stroke-width="1.8"/><path d="M32 6 55 19v26L32 58 9 45V19Z" fill="none" stroke="#e7a178"/><path d="m14 20 13 5 5-5 5 5 13-5-4 14-4 10-10 8-10-8-4-10Zm7 9 4 8 4-2Zm22 0-8 6 4 2Zm-15 11 4 6 4-6Z" fill="#ffda9b" fill-rule="evenodd"/><path d="m29 27 3 7 3-7M23 21l4-5 5 5 5-5 4 5" fill="none" stroke="#ffda9b" stroke-width="2"/></svg>
+    <div><div class="brand-eyebrow">ZODIAC <i></i> MAHJONG ARCADE</div><h1>生肖雀王</h1></div><span class="seal">十<br>二</span>
+   </div>
+   <div class="header-tools">
+    <button id="roster-btn" type="button" title="生肖名册与动作预览"><span class="roster-glyph" aria-hidden="true">冊</span><span>名册</span></button>
+    <button id="sound-btn" type="button" title="切换声音" aria-label="切换声音"></button>
+    <button id="help-btn" type="button"><span class="help-glyph">?</span><span>玩法</span></button>
+   </div>
+  </header>
+  <div class="machine" id="machine">
+   <div class="machine-bar">
+    <div class="mode-tag"><i id="mode-led"></i><span id="mode-text">自动演示</span><span class="eng-tag" id="mode-en">ATTRACT MODE</span></div>
+    <div class="stage-track" id="stage-track" aria-label="关卡进度"></div>
+    <div class="seat-tag"><b>1P</b><span>対戦台</span></div>
+   </div>
+   <div class="table" id="table">
+    <div class="rival-side" id="rival-side">
+     <div class="sun-disc" aria-hidden="true"></div><div class="watermark" aria-hidden="true">雀</div>
+     <div class="rival-index" id="rival-index">RIVAL <strong>01</strong></div>
+     <div id="rival-actor"></div>
+     <div class="rival-plaque"><span class="rival-kana" id="rival-kana"></span><strong id="rival-name"></strong><div class="rival-style" id="rival-style"></div><div class="wins" id="wins"></div></div>
+    </div>
+    <div class="play-field">
+     <div class="opponent">
+      <div class="row-label"><b>对手</b><span>OPPONENT</span><em id="enemy-sanction"></em></div>
+      <div class="opponent-rack" id="opponent-rack" aria-label="对手手牌"></div>
+     </div>
+     <div class="river river-enemy"><div class="river-label"><span>对手舍牌</span><i></i></div><div class="river-tiles" id="enemy-river"></div></div>
+     <div class="field-center">
+      <div class="scorebox"><div><label>局</label><b id="round-text">東一局</b></div><div><label>余牌</label><b id="wall-text">--</b></div></div>
+      <div class="dora-box"><span>宝牌指示</span><div id="dora-tiles" class="dora-tiles"></div></div>
+      <div class="callout" id="callout"><span id="call-kicker">役満演武</span><strong id="call-title">大三元</strong></div>
+     </div>
+     <div class="river river-player"><div class="river-label"><span>你的舍牌</span><i></i></div><div class="river-tiles" id="player-river"></div></div>
+    </div>
+    <div class="table-corner c1"></div><div class="table-corner c2"></div>
+   </div>
+   <div class="turn-dock">
+    <div class="turn-idle" id="turn-idle"><div class="turn-light" aria-hidden="true">雀</div><div class="console-msg"><b id="status-title">本机演示中</b><span id="status-sub">投币取得积分，即可开局。</span></div></div>
+    <section id="action-rail" class="action-rail" aria-label="当前可用的牌桌动作" hidden>
+    <div class="offer-lead"><span class="offer-face" id="offer-face" aria-hidden="true"></span><div><small id="offer-kicker">响应机会</small><strong id="offer-title"></strong></div><button type="button" id="offer-pan" class="offer-pan" aria-label="查看更多操作" hidden>更多操作 ›</button></div>
+    <div class="offer-choices" id="offer-choices" role="group" aria-label="可选操作"><div class="offer-options" id="offer-options"></div><div id="offer-pass"></div></div>
+    </section>
+    <div id="actions" class="actions"></div>
+   </div>
+   <section class="hand-area" aria-label="玩家手牌">
+    <div class="hand-info"><div><b>自家手牌</b><span>PLAYER 01</span><strong id="ready-badge" class="ready-badge" hidden></strong></div><div class="hand-notice" id="hand-notice"></div></div>
+    <div id="hand" class="hand"></div>
+   </section>
+   <div class="command-deck">
+    <div class="credit-unit"><div><i></i> CREDIT <em>积分</em></div><output id="credits" aria-label="机台积分">00</output></div>
+    <div class="listening-station">
+     <div class="waits-idle" id="waits-idle"><strong>听牌预报</strong><span id="waits-idle-text">实战听牌后显示听口与番数</span></div>
+     <section id="waits-panel" class="waits-panel" aria-label="自家听牌番数预估" hidden>
+      <div class="waits-head"><strong id="waits-title"></strong><span id="waits-state"></span><button id="all-waits-btn" type="button" aria-haspopup="dialog">查看全部 ›</button></div>
+      <ul id="waits-list" class="waits-list" aria-label="各张听牌的荣和与自摸番数"></ul>
+     </section>
+    </div>
+    <button id="coin-btn" type="button" class="coin-btn"><span class="coin-icon">¥</span> 投币 <small>+10</small></button>
+   </div>
+  </div>
+  <footer class="foot"><span><i></i> 机台在线 <em>·</em> 虚拟积分</span><span class="foot-mark">十 二 <b>✦</b> 神 将</span><span class="footer-hint"><kbd>A–N</kbd> 出牌 <kbd>5</kbd> 投币 <kbd>1</kbd> 开始</span></footer>
+  <div id="announce" class="sr-only" aria-live="polite"></div>
+ </main>
+ <dialog id="help" class="dialog">
+  <div class="dialog-top"><span>INSTRUCTION CARD</span><button type="button" data-close aria-label="关闭玩法">×</button></div>
+  <div class="dialog-body"><div class="small-red">生肖雀王 ・ 机台指南</div><h2>玩法说明</h2>
+  <p>与生肖神将一对一摸打。在同一关赢两局即可晋级，连闯十二关挑战龙王。越往后对手越善于做牌、防守。虚拟投币一次获得 10 积分，每局消耗 1 积分，和牌按番数奖励积分。</p>
+  <p><b>摸一张，打一张。</b>集齐四组顺子或刻子加一对将牌即可和牌；七对子、国士无双等特殊牌型另算。顺子是同色连续三张，刻子是三张相同牌。本机允许无役的「素和」：0 番、底分 100 点，计一胜，奖励 1 积分，刚好抵一局入场费。宝牌不能单独成役。</p>
+  <p><b>听什么牌，怎样和？</b>听牌明细逐张列出普通荣和、自摸的预计番数。对手打出你等的牌可荣和，自己摸到可自摸。若自己打过当前任一听口，或放过一次合法荣和形成振听，则暂不能荣和，仍可自摸。吃过牌不能算平和，但仍可能有断幺九等其他役。</p>
+  <p>门前听牌可立直，自摸用自己的摸牌和牌。流局时若你已听牌，会进入十选三的最后机会。</p>
+  <div class="instruction-keys"><span><kbd>A–N</kbd> 按牌下字母出牌</span><span><kbd>← →</kbd><kbd>Enter</kbd> 选牌 / 确认</span><span><kbd>R</kbd> 立直</span><span><kbd>Z</kbd> 和牌</span><span><kbd>2–4</kbd> 吃牌组合</span><span><kbd>X</kbd> 碰</span><span><kbd>T</kbd> 杠</span><span><kbd>P</kbd> 跳过</span><span><kbd>5</kbd> 投币</span><span><kbd>1</kbd> 开始 / 下一局</span></div>
+  <p class="help-fine">触屏轻点选牌，再点同一张或「出牌」打出。机台积分奖励：素和与 1 番各 1 分；2／3／4／5／6–7／8番以上／役满，依次为 2／3／5／8／15／30／50 分。役满示范牌谱不影响实战。</p></div>
+  <button class="dialog-ok" type="button" data-close>返回机台</button>
+ </dialog>
+ <dialog id="waits-dialog" class="dialog" aria-labelledby="all-waits-title">
+  <div class="dialog-top"><span>TENPAI / 听牌预报</span><button id="close-waits" type="button" aria-label="关闭听牌明细">×</button></div>
+  <div class="dialog-body"><h2 id="all-waits-title">全部听口</h2><p id="all-waits-state"></p><ul class="all-waits-list" id="all-waits-list"></ul><p class="help-fine" id="waits-note"></p></div>
+ </dialog>
+ <script type="module" src="./app.mjs"></script>
+</body>
+</html>
