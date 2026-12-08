@@ -5,7 +5,7 @@
   <meta name="theme-color" content="#121015">
   <title>十二生肖雀王 · 街机麻将</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%23a52b30'/%3E%3Ctext x='24' y='36' font-size='35' text-anchor='middle' fill='%23ffe4ad'%3E雀%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./roster.css"><link rel="stylesheet" href="./cabinet.css"><link rel="stylesheet" href="./zodiac-motion.css">
+  <link rel="stylesheet" href="./style.css?v=9247a4792256"><link rel="stylesheet" href="./roster.css?v=9247a4792256"><link rel="stylesheet" href="./cabinet.css?v=9247a4792256"><link rel="stylesheet" href="./zodiac-motion.css?v=9247a4792256">
 </head>
 <body>
  <main class="arcade">
@@ -31,20 +31,20 @@
      <div class="sun-disc" aria-hidden="true"></div><div class="watermark" aria-hidden="true">雀</div>
      <div class="rival-index" id="rival-index">RIVAL <strong>01</strong></div>
      <div id="rival-actor"></div>
-     <div class="rival-plaque"><span class="rival-kana" id="rival-kana"></span><strong id="rival-name"></strong><div class="rival-style" id="rival-style"></div><div class="wins" id="wins"></div></div>
+     <div class="rival-plaque"><span class="rival-kana" id="rival-kana"></span><span class="phone-rank" id="rival-rank"></span><strong id="rival-name"></strong><div class="rival-style" id="rival-style"></div><div class="wins" id="wins"></div></div>
     </div>
     <div class="play-field">
      <div class="opponent">
       <div class="row-label"><b>对手</b><span>OPPONENT</span><em id="enemy-sanction"></em></div>
       <div class="opponent-rack" id="opponent-rack" aria-label="对手手牌"></div>
      </div>
-     <div class="river river-enemy"><div class="river-label"><span>对手舍牌</span><i></i></div><div class="river-tiles" id="enemy-river"></div></div>
+     <div class="river river-enemy"><div class="river-label"><span>对手舍牌</span><i></i><strong id="enemy-river-info"></strong></div><div class="river-tiles" id="enemy-river" tabindex="0" role="region" aria-label="对手舍牌记录"></div></div>
      <div class="field-center">
       <div class="scorebox"><div><label>局</label><b id="round-text">東一局</b></div><div><label>余牌</label><b id="wall-text">--</b></div></div>
       <div class="dora-box"><span>宝牌指示</span><div id="dora-tiles" class="dora-tiles"></div></div>
       <div class="callout" id="callout"><span id="call-kicker">役満演武</span><strong id="call-title">大三元</strong></div>
      </div>
-     <div class="river river-player"><div class="river-label"><span>你的舍牌</span><i></i></div><div class="river-tiles" id="player-river"></div></div>
+     <div class="river river-player"><div class="river-label"><span>你的舍牌</span><i></i><strong id="player-river-info"></strong></div><div class="river-tiles" id="player-river" tabindex="0" role="region" aria-label="你的舍牌记录"></div></div>
     </div>
     <div class="table-corner c1"></div><div class="table-corner c2"></div>
    </div>
@@ -81,7 +81,7 @@
   <p>与生肖神将一对一摸打。在同一关赢两局即可晋级，连闯十二关挑战龙王。越往后对手越善于做牌、防守。虚拟投币一次获得 10 积分，每局消耗 1 积分，和牌按番数奖励积分。</p>
   <p><b>摸一张，打一张。</b>集齐四组顺子或刻子加一对将牌即可和牌；七对子、国士无双等特殊牌型另算。顺子是同色连续三张，刻子是三张相同牌。本机允许无役的「素和」：0 番、底分 100 点，计一胜，奖励 1 积分，刚好抵一局入场费。宝牌不能单独成役。</p>
   <p><b>听什么牌，怎样和？</b>听牌明细逐张列出普通荣和、自摸的预计番数。对手打出你等的牌可荣和，自己摸到可自摸。若自己打过当前任一听口，或放过一次合法荣和形成振听，则暂不能荣和，仍可自摸。吃过牌不能算平和，但仍可能有断幺九等其他役。</p>
-  <p>门前听牌可立直，自摸用自己的摸牌和牌。流局时若你已听牌，会进入十选三的最后机会。</p>
+  <p><b>立直后自动出牌。</b>宣言牌仍由你选。以后摸到普通牌约一秒后会自动打出；能荣和、自摸，或能暗杠且不改变听口时，机台停下来等你选。点「跳过」继续，立直后放过荣和则本局只能自摸。打开名册、玩法或切到后台会暂停。听牌流局后的「十选三」也由你亲自翻牌。</p>
   <div class="instruction-keys"><span><kbd>A–N</kbd> 按牌下字母出牌</span><span><kbd>← →</kbd><kbd>Enter</kbd> 选牌 / 确认</span><span><kbd>R</kbd> 立直</span><span><kbd>Z</kbd> 和牌</span><span><kbd>2–4</kbd> 吃牌组合</span><span><kbd>X</kbd> 碰</span><span><kbd>T</kbd> 杠</span><span><kbd>P</kbd> 跳过</span><span><kbd>5</kbd> 投币</span><span><kbd>1</kbd> 开始 / 下一局</span></div>
   <p class="help-fine">触屏轻点选牌，再点同一张或「出牌」打出。机台积分奖励：素和与 1 番各 1 分；2／3／4／5／6–7／8番以上／役满，依次为 2／3／5／8／15／30／50 分。役满示范牌谱不影响实战。</p></div>
   <button class="dialog-ok" type="button" data-close>返回机台</button>
@@ -90,6 +90,11 @@
   <div class="dialog-top"><span>TENPAI / 听牌预报</span><button id="close-waits" type="button" aria-label="关闭听牌明细">×</button></div>
   <div class="dialog-body"><h2 id="all-waits-title">全部听口</h2><p id="all-waits-state"></p><ul class="all-waits-list" id="all-waits-list"></ul><p class="help-fine" id="waits-note"></p></div>
  </dialog>
- <script type="module" src="./app.mjs"></script>
+ <dialog id="meld-dialog" class="dialog" aria-labelledby="meld-title">
+  <div class="dialog-top"><span>牌组选择</span><button type="button" data-close aria-label="返回牌桌">×</button></div>
+  <div class="dialog-body"><h2 id="meld-title">选择牌组</h2><div id="meld-options"></div></div>
+  <button type="button" class="dialog-ok" data-close>返回牌桌</button>
+ </dialog>
+ <script type="module" src="./app.mjs?v=9247a4792256"></script>
 </body>
 </html>

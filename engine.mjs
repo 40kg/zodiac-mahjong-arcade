@@ -1,4 +1,4 @@
-import {counts, ORPHANS, terminal, waits, shanten, scoreHand, nextDora} from './mahjong.mjs';
+import {counts, ORPHANS, terminal, waits, shanten, scoreHand, nextDora} from './mahjong.mjs?v=9247a4792256';
 export {waits,shanten,scoreHand,nextDora};
 const seq=(n)=>Array.from({length:n},(_,i)=>i);
 const sort=a=>a.sort((x,y)=>x-y);
@@ -113,6 +113,14 @@ let legalCache=new WeakMap();
 export function legal(s){
   if(legalCache.has(s))return legalCache.get(s);
   const a=options(s);legalCache.set(s,a);return a;
+}
+// A declared hand may run unattended only when the rules leave no decision.
+export function forcedRiichiMove(s,seat=0){
+  if(s.actor!==seat||!s.players[seat].riichi||!['discard','react'].includes(s.phase))return null;
+  const moves=legal(s);if(moves.length!==1)return null;
+  const [only]=moves;
+  return (s.phase==='discard'&&only.type==='discard'&&only.tile===s.players[seat].drawn)||
+    (s.phase==='react'&&only.type==='pass')?only:null;
 }
 function options(s){
   if(s.phase==='end')return [];

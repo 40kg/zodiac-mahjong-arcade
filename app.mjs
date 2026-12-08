@@ -1,9 +1,9 @@
-import {makeRound,makeDemoRound,legal,action,recommend,waits,waitPreview,blockedRonReason} from './engine.mjs';
-import {tileSVG,tileName,tileBack} from './tiles.mjs';
-import {sfx,bgm,setAudio,getAudio} from './audio.mjs';
-import {RIVALS} from './zodiac.mjs';
-import {mountRivalMotion} from './rival-motion.mjs';
-import {installRoster} from './roster.mjs';
+import {makeRound,makeDemoRound,legal,action,recommend,waits,waitPreview,blockedRonReason,forcedRiichiMove} from './engine.mjs?v=9247a4792256';
+import {tileSVG,tileName,tileBack} from './tiles.mjs?v=9247a4792256';
+import {sfx,bgm,resultMusic,setAudio,getAudio} from './audio.mjs?v=9247a4792256';
+import {RIVALS} from './zodiac.mjs?v=9247a4792256';
+import {mountRivalMotion} from './rival-motion.mjs?v=9247a4792256';
+import {installRoster} from './roster.mjs?v=9247a4792256';
 
 const $=s=>document.querySelector(s), by=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0'),qaMode=new URLSearchParams(location.search).get('qa')==='1';
@@ -33,7 +33,9 @@ function restore(){
  }catch{}return false;
 }
 function stop(){clearTimeout(timer);timer=0}
-function later(fn,ms){stop();if(!document.querySelector('dialog[open]'))timer=setTimeout(fn,ms)}
+const tablePaused=()=>document.hidden||!!document.querySelector('dialog[open]');
+function later(fn,ms){stop();if(!tablePaused())timer=setTimeout(()=>{timer=0;if(!tablePaused())fn()},ms)}
+const RIICHI_DELAY=1100;
 function reward(r){return r?.yakuman>0?50:r.han>=8?30:r.han>=6?15:r.han>=5?8:r.han===4?5:r.han===3?3:r.han===2?2:1}
 function settle(){
  if(mode!=='play'||settled||state?.phase!=='end')return;
@@ -53,6 +55,7 @@ function face(){
  by('rival-side').style.setProperty('--accent',r.color);
  markup('rival-index','神将 <strong>'+pad(r.id)+'</strong>');
  textInto('rival-kana',r.title+'  /  '+r.slug.toUpperCase());textInto('rival-name',r.name);
+ textInto('rival-rank','实力 '+pad(r.level));
  textInto('rival-style','实力 '+pad(r.level)+'  ·  '+r.style);
  const wins=mode==='demo'?0:Math.min(2,cabinet.wins);
  markup('wins','<span>本关战绩</span><i class="'+(wins>=1?'filled':'')+'"></i><i class="'+(wins>=2?'filled':'')+'"></i><span>'+wins+' / 2 胜</span>');
@@ -61,13 +64,14 @@ function demoStart(index=0){
  stop();mode='demo';demoNo=index;portraitIndex=index%RIVALS.length;demo=makeDemoRound(index);state=demo.state;demoStep=0;sel=-1;riichiChoosing=false;lastPlain='';lastCall='';settled=false;settleRevealUntil=0;signal('enter');render();schedule();
 }
 function schedule(){
- stop();if(document.querySelector('dialog[open]')||!state)return;
+ stop();if(tablePaused()||!state)return;
  if(mode==='demo'){
   const wait=demoStep===0?2600:demoStep===1?2000:3950;
   later(()=>{if(demoStep>=demo.script.length){demoStart(demoNo+1);return}
    const cmd=demo.script[demoStep++],who=state.actor;action(state,cmd);rivalMoved(who,cmd);if(cmd.type==='discard'){sfx('discard');lastPlain='对手出牌 · 摸进和牌张'}else{sfx('yakuman');lastPlain='和牌确认 · '+demo.title}render();schedule()},wait);
  }else if(state.phase==='end'&&settleRevealUntil>Date.now()){later(()=>{settleRevealUntil=0;render()},settleRevealUntil-Date.now()+8)}
  else if(state.phase!=='end'&&state.actor===1){later(()=>{const cmd=recommend(state);if(cmd)perform(cmd,1)},state.phase==='react'?520:780)}
+ else if(forcedRiichiMove(state)){later(()=>{const cmd=forcedRiichiMove(state);if(cmd)perform(cmd)},RIICHI_DELAY)}
 }
 function newSeed(){return globalThis.crypto?.randomUUID?.()??(Date.now().toString(36)+'-'+Math.random().toString(36).slice(2))}
 function begin(seed){
@@ -93,10 +97,10 @@ function perform(cmd,who=0){
  action(state,offered);rivalMoved(who,offered);
  if(t==='bonus'){
   const v=state.bonus.revealed[offered.index];lastPlain='第 '+(offered.index+1)+' 张是 '+tileName(v);
-  sfx(state.phase==='end'&&state.result.winner===0?'win':state.phase==='end'?'miss':'flip');
   if(state.phase==='end')settleRevealUntil=Date.now()+850;
- }else if(state.phase==='end'){sfx(state.result.winner===0?(state.result.yakuman>0?'yakuman':'win'):state.result.winner===1?'lose':'miss')}
- else if(t==='riichi')sfx('riichi');else if(['chi','pon','kan'].includes(t))sfx('call');else if(t==='discard')sfx('discard');else if(t==='pass')sfx('draw');
+ }
+ if(state.phase==='end')resultMusic(state.result);
+ else if(t==='bonus')sfx('flip');else if(t==='riichi')sfx('riichi');else if(['chi','pon','kan'].includes(t))sfx('call');else if(t==='discard')sfx('discard');else if(t==='pass')sfx('draw');
  if(state.phase==='bonus'&&t!=='bonus'){sfx('stage');announce('听牌流局，进入十选三。')}
  settle();save();render();schedule();return true;
 }
@@ -104,7 +108,8 @@ function renderRiver(id,p,seat){
  const s=state;let html=p.discards.map((v,i)=>'<span class="river-tile '+(s.lastDiscard?.seat===seat&&i===p.discards.length-1?'last':'')+'" title="'+tileName(v)+'">'+tileSVG(v)+'</span>').join('');
  if(!html)html='<span class="empty-tile"></span>'.repeat(5);
  const river=by(id),changed=river._markup!==html;markup(id,html);
- if(changed)river.scrollTop=river.scrollHeight;
+ textInto(id+'-info',p.discards.length?'最近 '+tileName(p.discards.at(-1))+' · '+p.discards.length+' 张':'尚未出牌');
+ if(changed){river.scrollTop=river.scrollHeight;river.scrollLeft=river.scrollWidth}
 }
 function renderBoard(){
  face();track();const s=state,enemy=s.players[1],mine=s.players[0];
@@ -124,6 +129,7 @@ function renderBoard(){
  else if(s.phase==='end'){kicker='ROUND END';title=s.result.text}
  else if(s.actor===0&&['react','discard'].includes(s.phase)&&legal(s).some(a=>a.type==='ron'||a.type==='tsumo')){kicker='和牌机会  /  WIN';title=legal(s).some(a=>a.type==='ron')?'可以荣和':'可以自摸'}
  else if(s.actor===0&&s.phase==='react'){kicker='应牌机会  /  CALL';const calls=[...new Set(legal(s).filter(a=>a.type!=='pass').map(a=>nameAction(a)))];title=calls.length?'可'+calls.join('・'):'跳过'}
+ else if(s.actor===0&&s.phase==='discard'&&mine.riichi){kicker='立直  /  RIICHI';title=forcedRiichiMove(s)?'自动出牌':'请选择'}
  else if(lastCall){kicker='宣言  /  CALL';title=lastCall}
  else{kicker=s.actor===0?'PLAYER 01':'OPPONENT';title=s.actor===0?(s.phase==='react'?'应牌':'你的回合'):'对手回合'}
  textInto('call-kicker',kicker);if(by('call-title').textContent!==title){textInto('call-title',title);const c=by('callout');c.classList.remove('pulse');void c.offsetWidth;c.classList.add('pulse')}
@@ -140,15 +146,16 @@ function renderHand(){
  const offered=new Set(legalMoves.filter(a=>a.type===(riichiChoosing?'riichi':'discard')).map(a=>a.tile));
  let html=handList.map((v,i)=>{
   const draw=i===handList.length-1&&(p.drawn!==null||(s.phase==='end'&&s.result.winner===0));
-  const enabled=ours&&offered.has(v),key=letters[i]??'';
+  const enabled=ours&&!p.riichi&&offered.has(v),key=letters[i]??'';
   return '<button type="button" class="hand-tile'+(draw?' drawn':'')+(sel===i?' selected':'')+(riichiChoosing?(enabled?' eligible':' subdued'):'')+'" data-hand="'+i+'" aria-label="'+key+' '+tileName(v)+'" aria-pressed="'+(sel===i)+'" '+(enabled?'':'disabled')+' title="'+tileName(v)+' ['+key+']">'+tileSVG(v)+'<kbd>'+key+'</kbd></button>';
  }).join('');
  for(const m of p.melds)html+='<div class="meld-set" aria-label="副露">'+m.tiles.map((v,i)=>'<span class="meld-tile">'+(m.type==='ankan'&&(i===0||i===3)?tileBack():tileSVG(v))+'</span>').join('')+'</div>';
  const demoNote=s.phase==='end'?'自摸 · '+(s.result.yakuman>1?s.result.yakuman+'倍役满':'役满')+' · '+s.result.points+' 点':demoStep===1?'摸进 '+tileName(p.drawn)+'  ·  自摸机会':'役满牌谱回放';
- markup('hand',html);textInto('hand-notice',p.riichi?'已立直':riichiChoosing?'选择标记手牌，确认立直':mode==='demo'?demoNote:s.phase==='bonus'?'听牌 · 最后机会':s.dealer===0?'东家  ·  庄':'南家  ·  闲');
+ markup('hand',html);textInto('hand-notice',p.riichi?'已立直':riichiChoosing?'选择立直宣言牌':mode==='demo'?demoNote:s.phase==='bonus'?'听牌 · 最后机会':s.dealer===0?'东家  ·  庄':'南家  ·  闲');
 }
 const cmdBtn=(id,label,kind='',disabled=false)=>'<button type="button" data-ui="'+id+'" class="cmd '+kind+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
 const winType=t=>t==='tsumo'||t==='ron';
+const skipType=t=>t==='pass'||t==='discard';
 const shortScore=r=>!r?'—':r.yakuman>0?(r.yakuman===1?'役满':r.yakuman+'倍役满'):r.plain?'0番素和':r.han+'番';
 function renderWaits(){
  const pane=by('waits-panel'),s=state;
@@ -180,16 +187,26 @@ function renderOpportunity(){
  by('turn-idle').hidden=true;bar.hidden=false;bar.classList.toggle('can-win',winning);
  textInto('offer-kicker',winning?'和牌机会  /  WIN':incoming?'应牌机会  /  CALL':'杠牌机会  /  KAN');
  textInto('offer-title',tile!=null?source+' '+tileName(tile):'选择操作');markup('offer-face',tile!=null?tileSVG(tile):'');
- const sorted=cs.map((a,i)=>({a,i})).sort((x,y)=>Number(winType(y.a.type))-Number(winType(x.a.type))||Number(x.a.type==='pass')-Number(y.a.type==='pass'));
+ const order={ron:0,tsumo:0,chi:1,pon:2,kan:3,pass:4,discard:4};
+ const sorted=cs.map((a,i)=>({a,i})).sort((x,y)=>order[x.a.type]-order[y.a.type]);
+ const groups=new Set();
+ for(const t of ['chi','kan'])if(cs.filter(a=>a.type===t).length>1)groups.add(t);
+ bar.dataset.slots=String(new Set(cs.map(a=>a.type)).size);
  let nChi=0;
  let passButton='';
  const html=sorted.map(({a,i})=>{
-  const t=a.type,name=t==='kan'?(incoming?'明杠':a.tiles.length===1?'加杠':'暗杠'):nameAction(a);
-  const hint=t==='chi'?a.tiles.map(v=>v%9+1).join('·')+' '+['萬','筒','索'][Math.floor(a.tiles[0]/9)]:t==='pon'||t==='kan'?tileName(a.tiles[0])+' ×'+(t==='kan'?'4':'3'):t==='ron'?'收对手来牌':t==='tsumo'?'以摸牌和牌':'不取来牌';
-  const key=winType(t)?'Z':t==='pass'?'P':t==='chi'?String(2+nChi++):t==='pon'?'X':ks===1?'T':'';
-  const aria=name+(a.tiles?'：'+a.tiles.map(tileName).join('、'):'');
-  const button='<button type="button" data-ui="act-'+i+'" data-command="'+t+'" class="offer-btn '+(winType(t)?'win':t==='pass'?'pass':'call')+'" aria-label="'+aria+'"'+(key?' aria-keyshortcuts="'+key+'"':'')+'><span><b>'+name+'</b>'+(key?'<kbd>'+key+'</kbd>':'')+'</span><small>'+hint+'</small></button>';
-  if(t==='pass'){passButton=button;return ''}return button;
+  const t=a.type;
+  if(groups.has(t)){
+   if(cs.findIndex(x=>x.type===t)!==i)return '';
+   const label=nameAction(a),count=cs.filter(x=>x.type===t).length;
+   return '<button type="button" data-ui="choose-'+t+'" data-command="'+t+'" class="offer-btn call" aria-haspopup="dialog" aria-label="'+label+'，选择组合"><span><b>'+label+'</b></span><small>'+count+' 种组合 ›</small></button>';
+  }
+  const name=t==='kan'?(incoming?'明杠':a.tiles.length===1?'加杠':'暗杠'):nameAction(a);
+  const hint=t==='chi'?a.tiles.map(v=>v%9+1).join('·')+' '+['萬','筒','索'][Math.floor(a.tiles[0]/9)]:t==='pon'||t==='kan'?tileName(a.tiles[0])+' ×'+(t==='kan'?'4':'3'):t==='ron'?'收对手来牌':t==='tsumo'?'以摸牌和牌':t==='discard'?'打出'+tileName(a.tile):winning&&s.players[0].riichi?'本局仅自摸':'不取来牌';
+  const key=winType(t)?'Z':skipType(t)?'P':t==='chi'?String(2+nChi++):t==='pon'?'X':ks===1?'T':'';
+  const aria=name+(a.tiles?'：'+a.tiles.map(tileName).join('、'):skipType(t)?'：'+hint:'');
+  const button='<button type="button" data-ui="act-'+i+'" data-command="'+t+'" class="offer-btn '+(winType(t)?'win':skipType(t)?'pass':'call')+'" aria-label="'+aria+'"'+(key?' aria-keyshortcuts="'+key+'"':'')+'><span><b>'+name+'</b>'+(key?'<kbd>'+key+'</kbd>':'')+'</span><small>'+hint+'</small></button>';
+  if(skipType(t)){passButton=button;return ''}return button;
  }).join('');
  markup('offer-options',html);markup('offer-pass',passButton);
  updateOfferOverflow();
@@ -206,7 +223,7 @@ function updateOfferOverflow(){
  btn.setAttribute('aria-label',atEnd?'查看前面的操作':'查看更多操作');
 }
 function nameAction(a,count=1){
- const names={chi:'吃',pon:'碰',kan:'杠',ron:'荣和',tsumo:'自摸',pass:'跳过'};
+ const names={chi:'吃',pon:'碰',kan:'杠',ron:'荣和',tsumo:'自摸',pass:'跳过',discard:'跳过'};
  if(a.type==='chi'&&count>1)return '吃 '+a.tiles.map(n=>n%9+1).join('');
  if(a.type==='kan'&&count>1)return '杠 '+tileName(a.tiles[0]);return names[a.type]??a.type;
 }
@@ -235,6 +252,10 @@ function controls(){
   const ls=legal(s);title=s.phase==='react'?(s.pendingKan?'对手加杠 ':'对手打出 ')+tileName(s.pendingKan?.tile??s.lastDiscard.tile):riichiChoosing?'选择立直宣言牌':'轮到你出牌';
   sub=riichiChoosing?'亮起的牌可以打出并立直。':s.phase==='react'?reactionHint(s,ls):sel>=0?'已选 '+tileName(handList[sel])+'，再点一次或按出牌。':lastPlain||'点击手牌，或按下方对应字母出牌。';
   choiceList=ls.filter(a=>!['discard','riichi'].includes(a.type));
+  if(s.players[0].riichi){
+   if(forcedRiichiMove(s)){title='立直 · 自动出牌';sub=s.phase==='discard'?'摸到 '+tileName(s.players[0].drawn)+'，稍后自动打出。':'没有可选操作，继续摸牌。';choiceList=[]}
+   else if(s.phase==='discard'&&choiceList.length){choiceList.push(ls.find(a=>a.type==='discard'));title='立直 · 请选择';sub='自动出牌已暂停，由你决定。'}
+  }
   if(riichiChoosing)html=cmdBtn('riichi','取消立直');
   else{
    if(ls.some(a=>a.type==='riichi'))html+=cmdBtn('riichi','立直','primary');
@@ -268,22 +289,39 @@ function render(){
  textInto('mode-text',mode==='demo'?'自动演示':s.phase==='end'?'本局结算':s.phase==='bonus'?'最后机会':'闯关对局');textInto('mode-en',mode==='demo'?'ATTRACT MODE':s.phase==='end'?'RESULT':s.phase==='bonus'?'LAST CHANCE':'STORY MODE');
  by('mode-led').classList.toggle('live',mode==='play');textInto('credits',pad(cabinet.credits));
  renderBoard();renderHand();controls();renderWaits();overlay();setSound();
- bgm(mode==='demo'?'attract':s.phase==='end'?'result':s.phase==='bonus'?'chance':'play');
+ bgm(mode==='demo'?'attract':s.phase==='end'?'off':s.phase==='bonus'?'chance':'play');
 }
 function pickTile(i,direct=false){
- if(mode!=='play'||state.actor!==0||state.phase!=='discard'||i<0||i>=handList.length)return;
+ if(mode!=='play'||state.actor!==0||state.phase!=='discard'||state.players[0].riichi||i<0||i>=handList.length)return;
  const t=handList[i],cmd=legal(state).find(a=>a.tile===t&&a.type===(riichiChoosing?'riichi':'discard'));if(!cmd)return;
  if(direct||sel===i){perform(cmd);return}
  sel=i;sfx('select');renderHand();controls();
 }
 function chooseRiichi(){if(mode!=='play'||state.actor!==0||!legal(state).some(a=>a.type==='riichi'))return;riichiChoosing=!riichiChoosing;sel=-1;sfx('select');renderHand();controls()}
 function flip(i){if(mode==='play'&&state.phase==='bonus')perform(legal(state).find(a=>a.index===i))}
-function actUi(key){if(key==='start')begin();else if(key==='riichi')chooseRiichi();else if(key==='throw')pickTile(sel,true);else if(key.startsWith('act-'))perform(choiceList[Number(key.slice(4))])}
+function openMeldChoices(type){
+ const box=by('meld-dialog'),incoming=state.pendingKan?.tile??state.lastDiscard?.tile;
+ const rows=choiceList.flatMap((a,i)=>{
+  if(a.type!==type)return [];
+  const label=type==='chi'?'吃':a.tiles.length===1?'加杠':'暗杠';
+  const tiles=a.tiles.length===1?Array(4).fill(a.tiles[0]):a.tiles;
+  const faces=tiles.map(v=>'<i class="'+(type==='chi'&&v===incoming?'incoming':'')+'">'+tileSVG(v)+'</i>').join('');
+  return ['<button type="button" class="meld-choice" data-choice="'+i+'"><b>'+label+'</b><span class="choice-faces" aria-hidden="true">'+faces+'</span><span>'+a.tiles.map(tileName).join('、')+'</span></button>'];
+ });
+ if(!rows.length||box.open)return;
+ textInto('meld-title',type==='chi'?'选择吃牌组合':'选择杠牌组合');markup('meld-options',rows.join(''));
+ box.showModal();pauseForDialog();
+}
+function actUi(key){if(key==='start')begin();else if(key==='riichi')chooseRiichi();else if(key==='throw')pickTile(sel,true);else if(key.startsWith('choose-'))openMeldChoices(key.slice(7));else if(key.startsWith('act-'))perform(choiceList[Number(key.slice(4))])}
 by('coin-btn').onclick=coin;by('actions').onclick=e=>{const b=e.target.closest('[data-ui]');if(b&&!b.disabled)actUi(b.dataset.ui)};
 by('offer-choices').onclick=e=>{const b=e.target.closest('[data-ui]');if(b&&!b.disabled)actUi(b.dataset.ui)};
 by('offer-pan').onclick=()=>{const strip=by('offer-options');strip.scrollLeft=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-2?0:strip.scrollLeft+strip.clientWidth*.8};
 by('offer-options').addEventListener('scroll',updateOfferOverflow,{passive:true});
-if(globalThis.ResizeObserver)new ResizeObserver(updateOfferOverflow).observe(by('offer-options'));
+if(globalThis.ResizeObserver){
+ new ResizeObserver(updateOfferOverflow).observe(by('offer-options'));
+ const rivers=new ResizeObserver(entries=>{for(const {target} of entries){target.scrollLeft=target.scrollWidth;target.scrollTop=target.scrollHeight}});
+ rivers.observe(by('enemy-river'));rivers.observe(by('player-river'));
+}
 by('hand').onclick=e=>{const b=e.target.closest('[data-hand]');const touch=e.pointerType?e.pointerType==='touch'||e.pointerType==='pen':matchMedia('(any-pointer:coarse)').matches;if(b&&!b.disabled)pickTile(+b.dataset.hand,!touch)};
 $('.play-field').addEventListener('click',e=>{const b=e.target.closest('[data-bonus]');if(b&&!b.disabled)flip(+b.dataset.bonus)});
 by('sound-btn').onclick=()=>{const a=getAudio();setAudio({muted:!a.muted});if(a.muted)sfx('click');setSound()};
@@ -293,6 +331,11 @@ function helpOpen(){if(!by('help').open){by('help').showModal();pauseForDialog()
 by('help-btn').onclick=helpOpen;by('help').onclick=e=>{if(e.target.closest('[data-close]')||e.target===by('help'))by('help').close()};
 by('all-waits-btn').onclick=()=>{const dialog=by('waits-dialog');if(!dialog.open){dialog.showModal();pauseForDialog()}};
 by('waits-dialog').onclick=e=>{if(e.target===by('close-waits')||e.target===by('waits-dialog'))by('waits-dialog').close()};
+by('meld-dialog').onclick=e=>{
+ const box=by('meld-dialog'),b=e.target.closest('[data-choice]');
+ if(b){const cmd=choiceList[Number(b.dataset.choice)];box.close();perform(cmd)}
+ else if(e.target===box||e.target.closest('[data-close]'))box.close();
+};
 document.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]')||e.repeat)return;
  const k=e.key.toUpperCase();let handled=true;
@@ -303,11 +346,11 @@ document.addEventListener('keydown',e=>{
  else if(k.length===1&&letters.includes(k)&&state.phase==='discard')pickTile(letters.indexOf(k),true);
  else if(k==='R')chooseRiichi();else if(k==='ESCAPE'&&riichiChoosing)chooseRiichi();
  else if(k==='Z')perform(legal(state).find(a=>a.type==='tsumo'||a.type==='ron'));
- else if(k==='P')perform(legal(state).find(a=>a.type==='pass'));
+ else if(k==='P')perform(choiceList.find(a=>skipType(a.type)));
  else if(k==='X')perform(choiceList.find(a=>a.type==='pon'));
- else if(k==='T'){const ks=choiceList.filter(a=>a.type==='kan');if(ks.length===1)perform(ks[0]);else if(ks.length>1)by('offer-options').querySelector('[data-command="kan"]')?.focus()}
+ else if(k==='T'){const ks=choiceList.filter(a=>a.type==='kan');if(ks.length===1)perform(ks[0]);else if(ks.length>1)openMeldChoices('kan')}
  else if(/^[234]$/.test(k))perform(choiceList.filter(a=>a.type==='chi')[Number(k)-2]);
- else if(['ARROWLEFT','ARROWRIGHT'].includes(k)&&state.phase==='discard'){
+ else if(['ARROWLEFT','ARROWRIGHT'].includes(k)&&state.phase==='discard'&&!state.players[0].riichi){
   const step=k==='ARROWRIGHT'?1:-1,n=handList.length,from=sel<0?(step>0?-1:0):sel,offered=legal(state).filter(a=>a.type===(riichiChoosing?'riichi':'discard'));
   for(let j=1;j<=n;j++){const i=(from+n+step*j)%n;if(offered.some(x=>x.tile===handList[i])){sel=i;sfx('select');renderHand();controls();by('hand').querySelector('[data-hand="'+i+'"]')?.focus({preventScroll:true});break}}
  }else if(k==='ENTER'&&state.phase==='discard'&&sel>=0&&(!e.target.closest?.('button')||e.target.closest?.('[data-hand]')))pickTile(sel,true);
@@ -316,6 +359,7 @@ document.addEventListener('keydown',e=>{
 const previewRival=installRoster(()=>cabinet.stage+1);
 by('roster-btn').addEventListener('click',()=>{if(document.querySelector('dialog[open]'))pauseForDialog()});
 document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')resumeFromDialog()},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else{render();schedule()}});
 if(restore()){render();schedule()}else demoStart();
 const preview=new URLSearchParams(location.search);
 if(RIVALS.some(r=>r.slug===preview.get('rival'))){previewRival(preview.get('rival'),preview.get('move'));pauseForDialog()}

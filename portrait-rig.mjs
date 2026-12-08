@@ -1,9 +1,9 @@
-import {bindPoints} from './skeleton-bind.mjs';
-import {sampleClip,tileCue} from './skeleton-clips.mjs';
-import {bindMesh,poseMesh,bonePoint,skinPoint,BONES,PARENT} from './skeleton-mesh.mjs';
-import {createSkinSurface} from './skin-surface.mjs';
-import {createSleeveHand} from './sleeve-hand.mjs';
-import {tileSVG} from './tiles.mjs';
+import {bindPoints} from './skeleton-bind.mjs?v=9247a4792256';
+import {sampleClip,tileCue} from './skeleton-clips.mjs?v=9247a4792256';
+import {bindMesh,poseMesh,bonePoint,skinPoint,BONES,PARENT} from './skeleton-mesh.mjs?v=9247a4792256';
+import {createSkinSurface} from './skin-surface.mjs?v=9247a4792256';
+import {createSleeveHand} from './sleeve-hand.mjs?v=9247a4792256';
+import {tileSVG} from './tiles.mjs?v=9247a4792256';
 
 const NS='http://www.w3.org/2000/svg',svg=(tag,attrs={})=>{
  const node=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);return node;
